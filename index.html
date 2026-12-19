@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="KnightShift: play chess against an AI (Beginner, Intermediate, Advanced) with mouse, touch, keyboard or your voice." />
+    <meta name="theme-color" content="#1d2433" />
+    <title>KnightShift · Chess vs AI</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%235b6cff'/%3E%3Cpath d='M30 82 H72 C72 61 70 45 62 33 C58 27 54 23 48 21 L46 12 L40 20 C32 24 26 34 24 44 C23 51 28 55 34 51 L41 46 C43 53 39 59 35 63 C31 68 30 74 30 82 Z' fill='%23fff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>KnightShift</span></div>
+      <nav class="top-actions" aria-label="Game settings">
+        <button class="btn primary" id="btnNew" title="New game (N)">＋ New game</button>
+        <button class="btn icon" id="btnVoice" title="Voice moves on/off (V)" aria-pressed="false">🎤</button>
+        <button class="btn icon" id="btnBoardTheme" title="Change board colours">🎨</button>
+        <button class="btn icon" id="btnSound" title="Sound on/off (M)">🔊</button>
+        <button class="btn icon" id="btnCoords" title="Show/hide coordinates">⌗</button>
+        <button class="btn icon" id="btnTheme" title="Dark / light mode">◐</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="board-col" aria-label="Board">
+        <div class="player" id="playerTop"></div>
+        <div class="board-wrap">
+          <div id="board" class="board" role="grid" aria-label="Chess board. Use the arrow keys to move the cursor and Enter to pick up or drop a piece." tabindex="0"></div>
+          <svg id="arrows" class="arrows" viewBox="0 0 8 8" aria-hidden="true">
+            <defs>
+              <marker id="head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" class="arrow-head" />
+              </marker>
+            </defs>
+            <g id="arrowLayer"></g>
+          </svg>
+          <div class="thinking" id="thinking" hidden><span class="spinner"></span> AI is thinking…</div>
+        </div>
+        <div class="player" id="playerBottom"></div>
+      </section>
+
+      <aside class="side" aria-label="Game panel">
+        <div class="status" id="status" role="status"></div>
+        <div class="controls">
+          <button class="btn" id="btnUndo" title="Take back your last move (U)">↶ Undo</button>
+          <button class="btn" id="btnHint" title="Suggest a move (H)">💡 Hint</button>
+          <button class="btn" id="btnFlip" title="Flip the board (F)">⇅ Flip</button>
+          <button class="btn danger" id="btnResign" title="Resign the game">⚑ Resign</button>
+        </div>
+        <section class="voice" id="voicePanel" hidden aria-label="Voice moves">
+          <div class="voice-row">
+            <button class="btn talk" id="voiceTalk" type="button">🎤 <span id="voiceTalkLabel">Hold to talk</span></button>
+            <div class="voice-state">
+              <span class="voice-dot" id="voiceDot"></span>
+              <span id="voiceState" aria-live="polite">Voice is off</span>
+              <span class="meter" aria-hidden="true"><i id="voiceMeter"></i></span>
+            </div>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Listening mode">
+            <label><input type="radio" name="voiceMode" value="push" /><span>Push-to-talk <kbd>Space</kbd></span></label>
+            <label><input type="radio" name="voiceMode" value="handsfree" /><span>Hands-free</span></label>
+          </div>
+          <div class="heard" id="voiceHeard" hidden></div>
+          <div class="voice-confirm" id="voiceConfirmBox" hidden>
+            <span id="voiceConfirmText"></span>
+            <button class="btn primary" type="button" id="voiceConfirmYes">Play</button>
+            <button class="btn" type="button" id="voiceConfirmNo">Cancel</button>
+          </div>
+          <p class="voice-tips">Say <q>knight to f3</q>, <q>e4</q>, <q>bishop takes c6</q>, <q>castle</q>, or <q>undo</q>, <q>hint</q>, <q>flip board</q>.</p>
+          <details class="voice-settings">
+            <summary>Voice settings</summary>
+            <label>Speech recognition
+              <select id="voiceEngine">
+                <option value="whisper">Whisper in your browser (private, one-time download)</option>
+                <option value="browser">Browser built-in (no download, audio sent to the browser's service)</option>
+              </select>
+            </label>
+            <label>Whisper model
+              <select id="voiceModel">
+                <option value="tiny">Tiny English · ~41 MB · fastest</option>
+                <option value="base">Base English · ~77 MB · more accurate</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="speakMoves" /> Read the AI's moves aloud</label>
+            <label class="check"><input type="checkbox" id="voiceConfirm" /> Ask before playing a spoken move</label>
+          </details>
+        </section>
+        <form class="type-move" id="moveForm" autocomplete="off">
+          <label for="moveInput">Type a move</label>
+          <div class="type-row">
+            <input id="moveInput" list="legalList" placeholder="e4, Nf3, O-O, e2e4" spellcheck="false" />
+            <button class="btn primary" type="submit">Play</button>
+          </div>
+          <datalist id="legalList"></datalist>
+          <div class="input-msg" id="inputMsg" aria-live="polite"></div>
+        </form>
+        <div class="moves-head"><span>Moves</span><span id="levelBadge" class="badge"></span></div>
+        <ol class="movelist" id="moveList" aria-label="Move list"></ol>
+        <details class="help">
+          <summary>Keyboard shortcuts</summary>
+          <ul>
+            <li><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> move the cursor, <kbd>Enter</kbd> pick up / drop, <kbd>Esc</kbd> cancel</li>
+            <li><kbd>/</kbd> type a move · <kbd>U</kbd> undo · <kbd>H</kbd> hint · <kbd>F</kbd> flip · <kbd>N</kbd> new game · <kbd>M</kbd> sound</li>
+            <li><kbd>V</kbd> voice on/off · hold <kbd>Space</kbd> to talk (push-to-talk mode)</li>
+          </ul>
+        </details>
+      </aside>
+    </main>
+
+    <div id="live" class="sr-only" aria-live="polite"></div>
+
+    <dialog id="newGameDialog" class="dialog">
+      <form method="dialog" id="newGameForm">
+        <h2>New game</h2>
+        <fieldset class="choices levels">
+          <legend>Difficulty</legend>
+          <label><input type="radio" name="level" value="beginner" /><span><b>Beginner</b><small>Looks one move ahead, makes human-like mistakes</small></span></label>
+          <label><input type="radio" name="level" value="intermediate" /><span><b>Intermediate</b><small>Thinks a few moves ahead, plays solid chess</small></span></label>
+          <label><input type="radio" name="level" value="advanced" /><span><b>Advanced</b><small>Deep search with a time limit, punishes mistakes</small></span></label>
+        </fieldset>
+        <fieldset class="choices colors">
+          <legend>You play</legend>
+          <label><input type="radio" name="color" value="white" /><span><i class="swatch white"></i>White</span></label>
+          <label><input type="radio" name="color" value="random" /><span><i class="swatch random"></i>Random</span></label>
+          <label><input type="radio" name="color" value="black" /><span><i class="swatch black"></i>Black</span></label>
+        </fieldset>
+        <div class="dialog-actions">
+          <button class="btn" value="cancel" id="newGameCancel" formnovalidate>Cancel</button>
+          <button class="btn primary" value="start" id="newGameStart">Start game ▶</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="promoDialog" class="dialog promo">
+      <h2>Promote to</h2>
+      <div class="promo-options" id="promoOptions"></div>
+    </dialog>
+
+    <dialog id="confirmDialog" class="dialog small">
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button class="btn" id="confirmNo">Cancel</button>
+        <button class="btn danger" id="confirmYes">Yes</button>
+      </div>
+    </dialog>
+
+    <dialog id="resultDialog" class="dialog small">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+      <div class="dialog-actions">
+        <button class="btn" id="resultUndo">↶ Take back</button>
+        <button class="btn" id="resultClose">View board</button>
+        <button class="btn primary" id="resultNew">New game</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
